@@ -1837,10 +1837,24 @@ function setStage(n){
   });
   form.classList.toggle('tall', n === 4);
 }
+// 기록 파일은 남이 만든 것일 수 있으므로, 화면 표시에 필요한 태그와 속성만 남깁니다
+const SAFE_TAGS = new Set('div span p br hr b strong i em u s small sub sup mark code pre blockquote ul ol li dl dt dd h1 h2 h3 h4 h5 h6 table thead tbody tfoot tr th td section article header footer details summary button label svg g path circle rect line polyline polygon ellipse'.split(' '));
+const SAFE_ATTRS = new Set('class title role hidden colspan rowspan open viewbox d cx cy r rx ry x y x1 y1 x2 y2 width height points fill stroke stroke-width stroke-linecap stroke-linejoin transform'.split(' '));
+function safeNodes(html){
+  const doc = new DOMParser().parseFromString(String(html), 'text/html');
+  doc.body.querySelectorAll('*').forEach(n => {
+    if (!SAFE_TAGS.has(n.localName.toLowerCase())){ n.remove(); return; }
+    [...n.attributes].forEach(a => {
+      const k = a.name.toLowerCase();
+      if (!SAFE_ATTRS.has(k) && !k.startsWith('aria-') && !k.startsWith('data-')) n.removeAttribute(a.name);
+    });
+  });
+  return [...doc.body.childNodes];
+}
 // 되살린 부분은 보기 전용으로 둡니다(단추가 다시 눌리지 않게)
 function frozen(html, label){
   const w = el('div', 'restored');
-  w.innerHTML = html;
+  w.append(...safeNodes(html));
   w.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
   w.setAttribute('inert', '');
   if (label) w.prepend(el('div', 'restored-head', label));
